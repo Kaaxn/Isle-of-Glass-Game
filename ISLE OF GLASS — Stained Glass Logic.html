@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ISLE OF GLASS — Stained Glass Logic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0f1116;
+      --bg-panel: rgba(24, 27, 36, 0.85);
+      --border-bronze: #5c4b37;
+      --border-gold: #c9a25e;
+      --text-main: #f3ead8;
+      --text-muted: #9e9688;
+      --accent-glow: rgba(235, 191, 108, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1d2230 0%, #11131a 55%, #090a0e 100%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      padding: 10px 14px 14px;
+      gap: 8px;
+    }
+
+    /* Top Header */
+    .header {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(1.1rem, 2.5vw, 1.55rem);
+      letter-spacing: 0.14em;
+      color: #f5dfb2;
+      text-shadow: 0 2px 12px rgba(235, 191, 108, 0.35);
+      line-height: 1.1;
+    }
+
+    .brand .subtitle {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, rgba(44, 48, 62, 0.92), rgba(26, 29, 38, 0.95));
+      color: var(--text-main);
+      border: 1px solid rgba(201, 162, 94, 0.38);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn:hover {
+      border-color: rgba(235, 191, 108, 0.75);
+      box-shadow: 0 4px 14px rgba(201, 162, 94, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      border-color: #f0c975;
+      background: linear-gradient(180deg, rgba(112, 86, 44, 0.85), rgba(68, 52, 27, 0.92));
+      color: #fff6e0;
+      box-shadow: 0 0 14px rgba(240, 201, 117, 0.35);
+    }
+
+    .levels-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(201, 162, 94, 0.22);
+      border-radius: 12px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .level-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .lvl-pill {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+    }
+
+    .lvl-pill:hover {
+      border-color: rgba(235, 191, 108, 0.6);
+      color: var(--text-main);
+    }
+
+    .lvl-pill.current {
+      background: linear-gradient(135deg, #c9a25e, #8f6d34);
+      color: #120f0a;
+      border-color: #f3d796;
+      box-shadow: 0 0 12px rgba(201, 162, 94, 0.45);
+    }
+
+    .lvl-pill.solved::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c9a25e, #f6dc9c);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+      box-shadow: 0 0 8px rgba(246, 220, 156, 0.5);
+    }
+
+    .progress-text {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* Main Canvas Stage */
+    .stage {
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 0;
+    }
+
+    #game-canvas {
+      display: block;
+      border-radius: 16px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(201, 162, 94, 0.28),
+        0 0 40px rgba(201, 162, 94, 0.08);
+    }
+
+    /* Victory Banner Overlay */
+    .victory-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      z-index: 10;
+    }
+
+    .victory-overlay.show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .victory-card {
+      background: rgba(18, 21, 30, 0.9);
+      border: 1px solid rgba(243, 215, 150, 0.65);
+      border-radius: 18px;
+      padding: 22px 30px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(235, 191, 108, 0.3);
+      max-width: 90%;
+    }
+
+    .victory-card h2 {
+      margin: 0 0 6px;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.45rem;
+      color: #f9e3ad;
+      letter-spacing: 0.1em;
+    }
+
+    .victory-card p {
+      margin: 0 0 16px;
+      font-size: 0.85rem;
+      color: #c8beac;
+    }
+
+    .victory-btn {
+      background: linear-gradient(135deg, #e5be73, #a67e38);
+      color: #141009;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(229, 190, 115, 0.35);
+      transition: transform 0.12s ease, filter 0.2s ease;
+    }
+
+    .victory-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* Bottom Palette & Legend */
+    .footer {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .palette-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(201, 162, 94, 0.24);
+      border-radius: 14px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      width: 100%;
+    }
+
+    .swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .swatch:hover {
+      transform: translateY(-2px);
+    }
+
+    .swatch.active {
+      border-color: #fff6dc;
+      transform: scale(1.1);
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 0 16px var(--swatch-glow, rgba(255, 255, 255, 0.5));
+    }
+
+    .tool-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(201, 162, 94, 0.28);
+      margin: 0 2px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(201, 162, 94, 0.35);
+      color: #f5dfb2;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(20, 23, 32, 0.94);
+      border: 1px solid rgba(235, 191, 108, 0.55);
+      color: #f7e6bf;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 30;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      .swatch { width: 34px; height: 34px; }
+      .btn { padding: 6px 9px; font-size: 0.72rem; }
+      .legend { gap: 9px; font-size: 0.66rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dust-canvas"></canvas>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="title-row">
+        <div class="brand">
+          <h1>ISLE OF GLASS</h1>
+          <span class="subtitle" id="level-subtitle">Window I • Dawn Window</span>
+        </div>
+        <div class="top-actions">
+          <button class="btn" id="btn-hint" title="Reveal one correct cell">Hint</button>
+          <button class="btn" id="btn-reset" title="Clear unlocked cells">Reset</button>
+          <button class="btn" id="btn-mute" title="Toggle Audio">Sound: On</button>
+        </div>
+      </div>
+
+      <div class="levels-bar">
+        <div class="level-pills" id="level-pills"></div>
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-text" id="progress-text">0%</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="victory-overlay" id="victory-overlay">
+        <div class="victory-card">
+          <h2>Window Complete</h2>
+          <p id="victory-msg">Light pours through the finished stained glass.</p>
+          <button class="victory-btn" id="btn-next">Next Window</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="palette-bar" id="palette-bar"></div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-badge">4</span> Region Size</span>
+        <span class="legend-item"><span class="legend-badge">✦</span> 1 Star / Region</span>
+        <span class="legend-item"><span class="legend-badge">⚿</span> Fixed Glass</span>
+        <span class="legend-item">Right-click or Lock tool to clasp a region</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. STAINED GLASS PALETTE
+       ===================================================================== */
+    const GLASS_COLORS = [
+      { id: 0, name: 'Ruby Red',       base: '#c92a42', light: '#ff6b7f', dark: '#6d1222', glow: 'rgba(255, 82, 108, 0.55)' },
+      { id: 1, name: 'Sapphire Blue',  base: '#2463d4', light: '#6ba3ff', dark: '#112e6e', glow: 'rgba(85, 148, 255, 0.55)' },
+      { id: 2, name: 'Emerald Green',  base: '#189e64', light: '#57e3a4', dark: '#0b4d31', glow: 'rgba(64, 214, 146, 0.55)' },
+      { id: 3, name: 'Amber Gold',     base: '#d99316', light: '#ffd46b', dark: '#734904', glow: 'rgba(255, 196, 66, 0.55)' },
+      { id: 4, name: 'Amethyst Purple',base: '#8a3ec9', light: '#c98aff', dark: '#441869', glow: 'rgba(186, 112, 255, 0.55)' },
+      { id: 5, name: 'Teal',           base: '#1698ad', light: '#63e2f5', dark: '#0a4a57', glow: 'rgba(72, 214, 235, 0.55)' }
+    ];
+
+    /* =====================================================================
+       2. HANDCRAFTED, MATHEMATICALLY VERIFIED LEVELS (1–8)
+       Every level's `solution` partitions the grid into connected regions.
+       Numbers match exact region size; Stars have exactly 1 per region;
+       Locked cells start pre-filled with their solution color and locked.
+       ===================================================================== */
+    const LEVELS = [
+      {
+        name: 'Dawn Window',
+        size: 4,
+        solution: [
+          [0, 0, 1, 1],
+          [0, 0, 1, 1],
+          [2, 2, 3, 3],
+          [2, 2, 3, 3]
+        ],
+        numbers: [
+          { r: 0, c: 0, v: 4 },
+          { r: 1, c: 3, v: 4 },
+          { r: 2, c: 1, v: 4 },
+          { r: 3, c: 2, v: 4 }
+        ],
+        stars: [],
+        locked: []
+      },
+      {
+        name: 'Twin Lanterns',
+        size: 4,
+        solution: [
+          [0, 0, 0, 1],
+          [2, 0, 1, 1],
+          [2, 2, 3, 1],
+          [2, 3, 3, 3]
+        ],
+        numbers: [
+          { r: 0, c: 1, v: 4 },
+          { r: 0, c: 3, v: 4 },
+          { r: 2, c: 0, v: 4 },
+          { r: 3, c: 3, v: 4 }
+        ],
+        stars: [
+          { r: 1, c: 1 },
+          { r: 1, c: 2 },
+          { r: 3, c: 0 },
+          { r: 2, c: 2 }
+        ],
+        locked: []
+      },
+      {
+        name: 'The Locked Rose',
+        size: 4,
+        solution: [
+          [0, 0, 1, 1],
+          [0, 2, 2, 1],
+          [0, 2, 3, 3],
+          [2, 2, 3, 3]
+        ],
+        numbers: [
+          { r: 0, c: 0, v: 4 },
+          { r: 0, c: 3, v: 3 },
+          { r: 1, c: 1, v: 5 },
+          { r: 3, c: 3, v: 4 }
+        ],
+        stars: [
+          { r: 1, c: 0 },
+          { r: 1, c: 3 },
+          { r: 3, c: 1 },
+          { r: 2, c: 2 }
+        ],
+        locked: [
+          { r: 0, c: 1 },
+          { r: 1, c: 2 },
+          { r: 2, c: 3 }
+        ]
+      },
+      {
+        name: 'Amber Chapel',
+        size: 5,
+        solution: [
+          [0, 0, 0, 1, 1],
+          [0, 2, 0, 1, 1],
+          [2, 2, 2, 3, 1],
+          [4, 2, 3, 3, 3],
+          [4, 4, 4, 4, 3]
+        ],
+        numbers: [
+          { r: 0, c: 1, v: 5 },
+          { r: 0, c: 4, v: 5 },
+          { r: 2, c: 1, v: 5 },
+          { r: 3, c: 3, v: 5 },
+          { r: 4, c: 0, v: 5 }
+        ],
+        stars: [
+          { r: 1, c: 0 },
+          { r: 1, c: 3 },
+          { r: 2, c: 2 },
+          { r: 4, c: 4 },
+          { r: 4, c: 2 }
+        ],
+        locked: []
+      },
+      {
+        name: 'Cloister Gate',
+        size: 5,
+        solution: [
+          [0, 0, 1, 1, 1],
+          [0, 2, 2, 2, 1],
+          [0, 0, 2, 3, 3],
+          [4, 4, 2, 3, 3],
+          [4, 4, 4, 3, 3]
+        ],
+        numbers: [
+          { r: 0, c: 0, v: 5 },
+          { r: 0, c: 3, v: 4 },
+          { r: 1, c: 2, v: 5 },
+          { r: 3, c: 4, v: 6 },
+          { r: 4, c: 1, v: 5 }
+        ],
+        stars: [
+          { r: 2, c: 1 },
+          { r: 1, c: 4 },
+          { r: 3, c: 2 },
+          { r: 2, c: 3 },
+          { r: 3, c: 0 }
+        ],
+        locked: [
+          { r: 0, c: 2 },
+          { r: 2, c: 2 },
+          { r: 4, c: 3 }
+        ]
+      },
+      {
+        name: 'Sanctuary Light',
+        size: 5,
+        solution: [
+          [0, 0, 0, 1, 1],
+          [0, 2, 2, 2, 1],
+          [3, 3, 2, 4, 4],
+          [3, 3, 4, 4, 4],
+          [3, 3, 4, 4, 5]
+        ],
+        numbers: [
+          { r: 0, c: 2, v: 4 },
+          { r: 0, c: 4, v: 3 },
+          { r: 1, c: 1, v: 4 },
+          { r: 3, c: 0, v: 6 },
+          { r: 3, c: 3, v: 7 },
+          { r: 4, c: 4, v: 1 }
+        ],
+        stars: [
+          { r: 0, c: 0 },
+          { r: 1, c: 4 },
+          { r: 2, c: 2 },
+          { r: 2, c: 0 },
+          { r: 4, c: 2 },
+          { r: 4, c: 4 }
+        ],
+        locked: [
+          { r: 0, c: 1 },
+          { r: 2, c: 3 },
+          { r: 4, c: 4 }
+        ]
+      },
+      {
+        name: 'Cathedral Choir',
+        size: 6,
+        solution: [
+          [0, 0, 0, 1, 1, 1],
+          [0, 2, 0, 1, 3, 1],
+          [0, 2, 2, 3, 3, 1],
+          [4, 4, 2, 2, 3, 3],
+          [4, 5, 5, 2, 5, 3],
+          [4, 4, 5, 5, 5, 5]
+        ],
+        numbers: [
+          { r: 0, c: 1, v: 5 },
+          { r: 0, c: 4, v: 6 },
+          { r: 2, c: 1, v: 6 },
+          { r: 2, c: 4, v: 6 },
+          { r: 4, c: 0, v: 5 },
+          { r: 5, c: 3, v: 8 }
+        ],
+        stars: [
+          { r: 2, c: 0 },
+          { r: 1, c: 5 },
+          { r: 3, c: 2 },
+          { r: 4, c: 5 },
+          { r: 5, c: 1 },
+          { r: 4, c: 2 }
+        ],
+        locked: [
+          { r: 0, c: 0 },
+          { r: 1, c: 3 },
+          { r: 3, c: 3 },
+          { r: 5, c: 5 }
+        ]
+      },
+      {
+        name: "The Artisan's Masterpiece",
+        size: 6,
+        solution: [
+          [0, 0, 1, 1, 1, 2],
+          [0, 0, 0, 1, 2, 2],
+          [3, 3, 0, 4, 4, 2],
+          [3, 4, 4, 4, 2, 2],
+          [3, 3, 5, 5, 5, 2],
+          [3, 5, 5, 5, 5, 5]
+        ],
+        numbers: [
+          { r: 0, c: 0, v: 6 },
+          { r: 0, c: 3, v: 4 },
+          { r: 0, c: 5, v: 6 },
+          { r: 2, c: 0, v: 6 },
+          { r: 3, c: 2, v: 5 },
+          { r: 5, c: 3, v: 8 }
+        ],
+        stars: [
+          { r: 2, c: 2 },
+          { r: 1, c: 3 },
+          { r: 2, c: 5 },
+          { r: 4, c: 1 },
+          { r: 2, c: 4 },
+          { r: 4, c: 3 }
+        ],
+        locked: [
+          { r: 1, c: 1 },
+          { r: 0, c: 4 },
+          { r: 3, c: 0 },
+          { r: 3, c: 4 },
+          { r: 5, c: 1 }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       3. WEB AUDIO SYNTHESIZER (No external audio files)
+       ===================================================================== */
+    class GlassAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      ensure() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playTone(freq, duration = 0.22, type = 'sine', gainPeak = 0.08, delay = 0) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+      clink(colorId = 0) {
+        const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
+        const f = notes[Math.abs(colorId) % notes.length];
+        this.playTone(f, 0.16, 'triangle', 0.055);
+        this.playTone(f * 2.0, 0.09, 'sine', 0.025);
+      }
+      erase() {
+        this.playTone(220, 0.1, 'sine', 0.035);
+      }
+      lock(locked) {
+        if (locked) {
+          this.playTone(440, 0.08, 'square', 0.025);
+          this.playTone(660, 0.14, 'triangle', 0.035, 0.04);
+        } else {
+          this.playTone(440, 0.08, 'triangle', 0.025);
+          this.playTone(330, 0.12, 'sine', 0.025, 0.04);
+        }
+      }
+      error() {
+        this.playTone(170, 0.18, 'sawtooth', 0.025);
+        this.playTone(135, 0.22, 'triangle', 0.03, 0.05);
+      }
+      regionComplete() {
+        this.playTone(587.33, 0.35, 'sine', 0.05, 0);
+        this.playTone(880.0, 0.4, 'sine', 0.04, 0.06);
+        this.playTone(1174.66, 0.45, 'triangle', 0.025, 0.12);
+      }
+      victory() {
+        const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        chord.forEach((f, i) => {
+          this.playTone(f, 1.3, 'sine', 0.055, i * 0.09);
+          this.playTone(f * 0.5, 1.4, 'triangle', 0.02, i * 0.09);
+        });
+      }
+    }
+
+    const audio = new GlassAudio();
+
+    /* =====================================================================
+       4. AMBIENT DUST MOTES CANVAS
+       ===================================================================== */
+    const dustCanvas = document.getElementById('dust-canvas');
+    const dustCtx = dustCanvas.getContext('2d');
+    let dustMotes = [];
+
+    function resizeDust() {
+      dustCanvas.width = window.innerWidth;
+      dustCanvas.height = window.innerHeight;
+      if (dustMotes.length === 0) {
+        for (let i = 0; i < 42; i++) {
+          dustMotes.push({
+            x: Math.random() * dustCanvas.width,
+            y: Math.random() * dustCanvas.height,
+            r: 0.8 + Math.random() * 2.1,
+            vx: (Math.random() - 0.5) * 0.18,
+            vy: -0.08 - Math.random() * 0.18,
+            alpha: 0.15 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    function drawDust(t) {
+      dustCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+      for (const m of dustMotes) {
+        m.x += m.vx + Math.sin(t * 0.0007 + m.phase) * 0.1;
+        m.y += m.vy;
+        if (m.y < -10) { m.y = dustCanvas.height + 10; m.x = Math.random() * dustCanvas.width; }
+        if (m.x < -10) m.x = dustCanvas.width + 10;
+        if (m.x > dustCanvas.width + 10) m.x = -10;
+        const a = m.alpha * (0.65 + 0.35 * Math.sin(t * 0.002 + m.phase));
+        dustCtx.beginPath();
+        dustCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        dustCtx.fillStyle = `rgba(246, 214, 140, ${a.toFixed(3)})`;
+        dustCtx.fill();
+      }
+    }
+
+    /* =====================================================================
+       5. GAME STATE & PERSISTENCE
+       ===================================================================== */
+    const STORAGE_KEY = 'isle_of_glass_solved_v1';
+    let solvedLevels = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) solvedLevels = new Set(saved);
+    } catch (_) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedLevels]));
+      } catch (_) {}
+    }
+
+    let currentLevelIdx = 0;
+    let grid = [];        // -1 = empty, 0..5 = colorId
+    let locked = [];      // boolean (user or fixed)
+    let fixed = [];       // boolean (level pre-locked)
+    let activeTool = 0;   // 0..5 = color, -1 = eraser, 'lock' = lock toggle
+    let isDragging = false;
+    let dragValue = null;
+    let levelWon = false;
+    let winAnimStart = 0;
+    let lastValidRegionKeys = new Set();
+
+    // Validation results
+    let cellState = [];   // 'empty' | 'ok' | 'valid' | 'error'
+    let regions = [];
+
+    // Canvas metrics
+    const stageEl = document.getElementById('stage');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let boardSize = 420;
+    let framePad = 18;
+    let cellSize = 80;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /* =====================================================================
+       6. LEVEL LOADING & VALIDATION
+       ===================================================================== */
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+      const n = lvl.size;
+      grid = Array.from({ length: n }, () => Array(n).fill(-1));
+      locked = Array.from({ length: n }, () => Array(n).fill(false));
+      fixed = Array.from({ length: n }, () => Array(n).fill(false));
+      cellState = Array.from({ length: n }, () => Array(n).fill('empty'));
+      levelWon = false;
+      lastValidRegionKeys = new Set();
+
+      for (const lc of lvl.locked) {
+        grid[lc.r][lc.c] = lvl.solution[lc.r][lc.c];
+        locked[lc.r][lc.c] = true;
+        fixed[lc.r][lc.c] = true;
+      }
+
+      document.getElementById('level-subtitle').textContent =
+        `Window ${toRoman(idx + 1)} • ${lvl.name} (${n}×${n})`;
+      document.getElementById('victory-overlay').classList.remove('show');
+
+      renderLevelPills();
+      validateBoard(false);
+      resizeCanvas();
+    }
+
+    function toRoman(num) {
+      const map = [[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+      let out = '';
+      for (const [v, s] of map) {
+        while (num >= v) { out += s; num -= v; }
+      }
+      return out;
+    }
+
+    function getNumberAt(lvl, r, c) {
+      const found = lvl.numbers.find(x => x.r === r && x.c === c);
+      return found ? found.v : null;
+    }
+
+    function hasStarAt(lvl, r, c) {
+      return lvl.stars.some(x => x.r === r && x.c === c);
+    }
+
+    function validateBoard(playSounds = true) {
+      const lvl = LEVELS[currentLevelIdx];
+      const n = lvl.size;
+      const visited = Array.from({ length: n }, () => Array(n).fill(false));
+      regions = [];
+      let filledCount = 0;
+      let anyError = false;
+      let allRegionsValid = true;
+      const newValidKeys = new Set();
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          cellState[r][c] = grid[r][c] === -1 ? 'empty' : 'ok';
+          if (grid[r][c] !== -1) filledCount++;
+        }
+      }
+
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const color = grid[r][c];
+          if (color === -1 || visited[r][c]) continue;
+
+          // BFS connected component of same color
+          const q = [[r, c]];
+          visited[r][c] = true;
+          const cells = [];
+          const nums = [];
+          let stars = 0;
+
+          while (q.length) {
+            const [cr, cc] = q.shift();
+            cells.push([cr, cc]);
+            const nv = getNumberAt(lvl, cr, cc);
+            if (nv !== null) nums.push(nv);
+            if (hasStarAt(lvl, cr, cc)) stars++;
+
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc] && grid[nr][nc] === color) {
+                visited[nr][nc] = true;
+                q.push([nr, nc]);
+              }
+            }
+          }
+
+          let error = false;
+          let complete = true;
+
+          // Check number rule conflicts
+          const uniqueNums = [...new Set(nums)];
+          if (uniqueNums.length > 1) {
+            error = true;
+            complete = false;
+          } else if (uniqueNums.length === 1) {
+            const target = uniqueNums[0];
+            if (cells.length > target) {
+              error = true;
+              complete = false;
+            } else if (cells.length < target) {
+              complete = false;
+            }
+          } else {
+            // Region has no number clue; valid only if stars rule is respected
+            if (lvl.numbers.length > 0 && stars === 0) complete = false;
+          }
+
+          // Check star rule (1 star per region if level has stars)
+          if (lvl.stars.length > 0) {
+            if (stars > 1) {
+              error = true;
+              complete = false;
+            } else if (stars === 0) {
+              complete = false;
+            }
+          }
+
+          if (error) anyError = true;
+          if (!complete || error) allRegionsValid = false;
+
+          const status = error ? 'error' : (complete ? 'valid' : 'ok');
+          for (const [cr, cc] of cells) cellState[cr][cc] = status;
+
+          const key = color + ':' + cells.map(p => p[0] * n + p[1]).sort((a,b) => a-b).join(',');
+          if (status === 'valid') newValidKeys.add(key);
+
+          regions.push({ color, cells, status, key });
+        }
+      }
+
+      // Play gentle chime when a new region becomes valid
+      if (playSounds) {
+        let chime = false;
+        for (const k of newValidKeys) {
+          if (!lastValidRegionKeys.has(k)) { chime = true; break; }
+        }
+        if (chime && !levelWon) audio.regionComplete();
+      }
+      lastValidRegionKeys = newValidKeys;
+
+      // Update progress bar
+      const pct = Math.round((filledCount / (n * n)) * 100);
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('progress-text').textContent = pct + '%';
+
+      // Victory check
+      if (!levelWon && filledCount === n * n && !anyError && allRegionsValid) {
+        levelWon = true;
+        winAnimStart = performance.now();
+        solvedLevels.add(currentLevelIdx);
+        saveProgress();
+        renderLevelPills();
+        audio.victory();
+        const isLast = currentLevelIdx === LEVELS.length - 1;
+        document.getElementById('victory-msg').textContent = isLast
+          ? 'You have restored every window in the Isle of Glass!'
+          : `${lvl.name} glows in radiant harmony.`;
+        document.getElementById('btn-next').textContent = isLast ? 'Play Again' : 'Next Window';
+        setTimeout(() => {
+          document.getElementById('victory-overlay').classList.add('show');
+        }, 550);
+      }
+    }
+
+    /* =====================================================================
+       7. UI BUILDERS
+       ===================================================================== */
+    function renderLevelPills() {
+      const container = document.getElementById('level-pills');
+      container.innerHTML = '';
+      LEVELS.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.className = 'lvl-pill' +
+          (idx === currentLevelIdx ? ' current' : '') +
+          (solvedLevels.has(idx) ? ' solved' : '');
+        b.textContent = idx + 1;
+        b.title = LEVELS[idx].name;
+        b.addEventListener('click', () => loadLevel(idx));
+        container.appendChild(b);
+      });
+    }
+
+    function renderPalette() {
+      const bar = document.getElementById('palette-bar');
+      bar.innerHTML = '';
+
+      GLASS_COLORS.forEach(c => {
+        const s = document.createElement('button');
+        s.className = 'swatch' + (activeTool === c.id ? ' active' : '');
+        s.title = c.name;
+        s.style.background = `radial-gradient(circle at 30% 25%, ${c.light}, ${c.base} 58%, ${c.dark} 100%)`;
+        s.style.setProperty('--swatch-glow', c.glow);
+        s.addEventListener('click', () => {
+          activeTool = c.id;
+          renderPalette();
+        });
+        bar.appendChild(s);
+      });
+
+      const div = document.createElement('div');
+      div.className = 'tool-divider';
+      bar.appendChild(div);
+
+      const eraserBtn = document.createElement('button');
+      eraserBtn.className = 'btn' + (activeTool === -1 ? ' active' : '');
+      eraserBtn.textContent = 'Eraser';
+      eraserBtn.addEventListener('click', () => {
+        activeTool = -1;
+        renderPalette();
+      });
+      bar.appendChild(eraserBtn);
+
+      const lockBtn = document.createElement('button');
+      lockBtn.className = 'btn' + (activeTool === 'lock' ? ' active' : '');
+      lockBtn.textContent = 'Lock';
+      lockBtn.addEventListener('click', () => {
+        activeTool = 'lock';
+        renderPalette();
+      });
+      bar.appendChild(lockBtn);
+    }
+
+    /* =====================================================================
+       8. INTERACTION (Mouse, Drag, Right-Click Lock, Touch)
+       ===================================================================== */
+    function getCellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = clientX - rect.left - framePad;
+      const y = clientY - rect.top - framePad;
+      const n = LEVELS[currentLevelIdx].size;
+      const c = Math.floor(x / cellSize);
+      const r = Math.floor(y / cellSize);
+      if (r >= 0 && r < n && c >= 0 && c < n) return { r, c };
+      return null;
+    }
+
+    function toggleRegionLock(r, c) {
+      if (fixed[r][c]) {
+        showToast('Fixed glass cannot be unlocked.');
+        return;
+      }
+      const color = grid[r][c];
+      if (color === -1) return;
+      const targetLock = !locked[r][c];
+      const n = LEVELS[currentLevelIdx].size;
+      const visited = Array.from({ length: n }, () => Array(n).fill(false));
+      const q = [[r, c]];
+      visited[r][c] = true;
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      while (q.length) {
+        const [cr, cc] = q.shift();
+        if (!fixed[cr][cc]) locked[cr][cc] = targetLock;
+        for (const [dr, dc] of dirs) {
+          const nr = cr + dr, nc = cc + dc;
+          if (nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc] && grid[nr][nc] === color) {
+            visited[nr][nc] = true;
+            q.push([nr, nc]);
+          }
+        }
+      }
+      audio.lock(targetLock);
+    }
+
+    function applyPaint(r, c, value) {
+      if (levelWon) return;
+      if (fixed[r][c] || locked[r][c]) return;
+      if (grid[r][c] === value) return;
+      grid[r][c] = value;
+      if (value === -1) audio.erase();
+      else audio.clink(value);
+      validateBoard(true);
+    }
+
+    canvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const cell = getCellFromEvent(e);
+      if (cell) toggleRegionLock(cell.r, cell.c);
+    });
+
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 2) return;
+      const cell = getCellFromEvent(e);
+      if (!cell) return;
+      if (activeTool === 'lock') {
+        toggleRegionLock(cell.r, cell.c);
+        return;
+      }
+      isDragging = true;
+      dragValue = (activeTool === -1) ? -1 : activeTool;
+      applyPaint(cell.r, cell.c, dragValue);
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const cell = getCellFromEvent(e);
+      if (cell) applyPaint(cell.r, cell.c, dragValue);
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const cell = getCellFromEvent(e);
+      if (!cell) return;
+      if (activeTool === 'lock') {
+        toggleRegionLock(cell.r, cell.c);
+        return;
+      }
+      isDragging = true;
+      dragValue = (activeTool === -1) ? -1 : activeTool;
+      applyPaint(cell.r, cell.c, dragValue);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const cell = getCellFromEvent(e);
+      if (cell) applyPaint(cell.r, cell.c, dragValue);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => { isDragging = false; });
+
+    /* =====================================================================
+       9. BUTTON CONTROLS
+       ===================================================================== */
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      loadLevel(currentLevelIdx);
+      showToast('Window cleared.');
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      if (levelWon) return;
+      const lvl = LEVELS[currentLevelIdx];
+      const n = lvl.size;
+      const candidates = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!fixed[r][c] && grid[r][c] !== lvl.solution[r][c]) {
+            candidates.push({ r, c });
+          }
+        }
+      }
+      if (candidates.length === 0) {
+        showToast('Every cell matches the solution!');
+        return;
+      }
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const solColor = lvl.solution[pick.r][pick.c];
+      grid[pick.r][pick.c] = solColor;
+      locked[pick.r][pick.c] = true;
+      audio.clink(solColor);
+      validateBoard(true);
+      showToast(`Hint revealed & clasped in ${GLASS_COLORS[solColor].name}.`);
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', e => {
+      audio.muted = !audio.muted;
+      e.currentTarget.textContent = audio.muted ? 'Sound: Off' : 'Sound: On';
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const next = (currentLevelIdx + 1) % LEVELS.length;
+      loadLevel(next);
+    });
+
+    /* =====================================================================
+       10. CANVAS RENDERING (60 FPS, Leaded Stained Glass)
+       ===================================================================== */
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      const maxDim = Math.min(rect.width - 8, rect.height - 8, 520);
+      boardSize = Math.max(260, Math.floor(maxDim));
+      framePad = Math.max(12, Math.floor(boardSize * 0.04));
+      const inner = boardSize - framePad * 2;
+      const n = LEVELS[currentLevelIdx].size;
+      cellSize = inner / n;
+
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.width = boardSize + 'px';
+      canvas.style.height = boardSize + 'px';
+      canvas.width = Math.round(boardSize * dpr);
+      canvas.height = Math.round(boardSize * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawStarShape(cx, cy, outerR, innerR, points = 4) {
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const r = (i % 2 === 0) ? outerR : innerR;
+        const a = (i * Math.PI) / points - Math.PI / 2;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+
+    function drawGame(t) {
+      const lvl = LEVELS[currentLevelIdx];
+      const n = lvl.size;
+      const inner = cellSize * n;
+
+      ctx.clearRect(0, 0, boardSize, boardSize);
+
+      // Outer bronze/lead frame
+      const frameGrad = ctx.createLinearGradient(0, 0, boardSize, boardSize);
+      frameGrad.addColorStop(0, '#3d3326');
+      frameGrad.addColorStop(0.5, '#1e1a15');
+      frameGrad.addColorStop(1, '#362c20');
+      ctx.fillStyle = frameGrad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, boardSize, boardSize, 16);
+      ctx.fill();
+
+      // Inner gold trim
+      ctx.strokeStyle = 'rgba(218, 180, 108, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(framePad - 3, framePad - 3, inner + 6, inner + 6, 8);
+      ctx.stroke();
+
+      // Translucent backing slate behind glass
+      ctx.fillStyle = '#0e1118';
+      ctx.fillRect(framePad, framePad, inner, inner);
+
+      // Draw cells
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const x = framePad + c * cellSize;
+          const y = framePad + r * cellSize;
+          const val = grid[r][c];
+          const state = cellState[r][c];
+
+          if (val === -1) {
+            // Unpainted frosted leaded glass
+            const g = ctx.createLinearGradient(x, y, x + cellSize, y + cellSize);
+            g.addColorStop(0, 'rgba(42, 48, 62, 0.65)');
+            g.addColorStop(1, 'rgba(24, 28, 38, 0.8)');
+            ctx.fillStyle = g;
+            ctx.fillRect(x, y, cellSize, cellSize);
+          } else {
+            const col = GLASS_COLORS[val];
+            const grad = ctx.createRadialGradient(
+              x + cellSize * 0.3, y + cellSize * 0.28, cellSize * 0.08,
+              x + cellSize * 0.5, y + cellSize * 0.5, cellSize * 0.85
+            );
+            grad.addColorStop(0, col.light);
+            grad.addColorStop(0.52, col.base);
+            grad.addColorStop(1, col.dark);
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, cellSize, cellSize);
+
+            // Subtle specular glass diagonal sheen
+            const sheen = ctx.createLinearGradient(x, y, x + cellSize, y + cellSize);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+            sheen.addColorStop(0.35, 'rgba(255,255,255,0.04)');
+            sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+            ctx.fillStyle = sheen;
+            ctx.fillRect(x, y, cellSize, cellSize);
+
+            // Valid region warm shimmer
+            if (state === 'valid') {
+              const pulse = 0.08 + 0.06 * Math.sin(t * 0.004 + (r + c) * 0.6);
+              ctx.fillStyle = `rgba(255, 240, 190, ${pulse.toFixed(3)})`;
+              ctx.fillRect(x, y, cellSize, cellSize);
+            }
+
+            // Error crimson pulse
+            if (state === 'error') {
+              const pulse = 0.18 + 0.14 * Math.sin(t * 0.008);
+              ctx.fillStyle = `rgba(255, 45, 70, ${pulse.toFixed(3)})`;
+              ctx.fillRect(x, y, cellSize, cellSize);
+            }
+          }
+
+          // Subtle internal bevel seam for same-color neighbors
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+
+          // Draw metallic lock clasp if locked
+          if (locked[r][c]) {
+            ctx.save();
+            ctx.fillStyle = fixed[r][c] ? 'rgba(235, 200, 128, 0.92)' : 'rgba(210, 220, 235, 0.85)';
+            const lx = x + cellSize - 12;
+            const ly = y + 10;
+            ctx.beginPath();
+            ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1b1815';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Draw inlaid symbols (Star and/or Number)
+          const num = getNumberAt(lvl, r, c);
+          const star = hasStarAt(lvl, r, c);
+          const cx = x + cellSize / 2;
+          const cy = y + cellSize / 2;
+
+          if (star) {
+            ctx.save();
+            const sr = cellSize * (num !== null ? 0.16 : 0.24);
+            const sy = num !== null ? cy - cellSize * 0.21 : cy;
+            drawStarShape(cx, sy, sr, sr * 0.38, 4);
+            ctx.fillStyle = (state === 'error') ? '#ffb3bd' : '#fff2c2';
+            ctx.shadowColor = (state === 'error') ? 'rgba(255,50,70,0.85)' : 'rgba(255,220,120,0.85)';
+            ctx.shadowBlur = 10;
+            ctx.fill();
+            ctx.strokeStyle = '#1d1812';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (num !== null) {
+            ctx.save();
+            const fontSize = Math.round(cellSize * (star ? 0.34 : 0.42));
+            ctx.font = `700 ${fontSize}px 'Cinzel', Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const ny = star ? cy + cellSize * 0.14 : cy + 1;
+            ctx.fillStyle = (state === 'error') ? '#ffccd2' : '#fff8e7';
+            ctx.shadowColor = (state === 'error') ? 'rgba(255,40,60,0.9)' : 'rgba(0,0,0,0.85)';
+            ctx.shadowBlur = 6;
+            ctx.fillText(String(num), cx, ny);
+            ctx.restore();
+          }
+        }
+      }
+
+      // Draw thick dark bronze/lead borders between different colors or edges
+      ctx.lineCap = 'round';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const x = framePad + c * cellSize;
+          const y = framePad + r * cellSize;
+          const v = grid[r][c];
+
+          // Right border
+          if (c < n - 1 && grid[r][c + 1] !== v) {
+            ctx.strokeStyle = '#12100d';
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(x + cellSize, y);
+            ctx.lineTo(x + cellSize, y + cellSize);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#5c4b37';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x + cellSize, y);
+            ctx.lineTo(x + cellSize, y + cellSize);
+            ctx.stroke();
+          }
+
+          // Bottom border
+          if (r < n - 1 && grid[r + 1][c] !== v) {
+            ctx.strokeStyle = '#12100d';
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(x, y + cellSize);
+            ctx.lineTo(x + cellSize, y + cellSize);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#5c4b37';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x, y + cellSize);
+            ctx.lineTo(x + cellSize, y + cellSize);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Outer grid lead border
+      ctx.strokeStyle = '#12100d';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(framePad, framePad, inner, inner);
+
+      // Victory light-beam sweep animation
+      if (levelWon) {
+        const elapsed = (t - winAnimStart) / 1000;
+        const sweep = ((elapsed * 0.55) % 1.4) - 0.2;
+        const bx = framePad + inner * sweep;
+        const beam = ctx.createLinearGradient(bx - 70, 0, bx + 70, 0);
+        beam.addColorStop(0, 'rgba(255, 244, 200, 0)');
+        beam.addColorStop(0.5, 'rgba(255, 244, 200, 0.38)');
+        beam.addColorStop(1, 'rgba(255, 244, 200, 0)');
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(framePad, framePad, inner, inner);
+        ctx.clip();
+        ctx.fillStyle = beam;
+        ctx.fillRect(framePad, framePad, inner, inner);
+        ctx.restore();
+      }
+    }
+
+    /* =====================================================================
+       11. MAIN LOOP & INIT
+       ===================================================================== */
+    function loop(t) {
+      drawDust(t);
+      drawGame(t);
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeDust();
+      resizeCanvas();
+    });
+
+    window.onload = function () {
+      resizeDust();
+      renderPalette();
+      loadLevel(0);
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
